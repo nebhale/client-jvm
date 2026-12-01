@@ -70,8 +70,8 @@ public final class Bindings {
             return new Binding[0];
         }
 
-        try {
-            return Files.list(root)
+        try (Stream<Path> children = Files.list(root)) {
+            return children
                 .filter(Files::isDirectory)
                 .map(ConfigTreeBinding::new)
                 .toArray(Binding[]::new);

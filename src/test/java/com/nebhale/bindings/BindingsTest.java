@@ -16,9 +16,12 @@
 
 package com.nebhale.bindings;
 
+import com.sun.management.UnixOperatingSystemMXBean;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.OperatingSystemMXBean;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
@@ -26,6 +29,7 @@ import java.util.Collections;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 final class BindingsTest {
     @Test
@@ -55,6 +59,20 @@ final class BindingsTest {
         @Test
         void valid() {
             assertThat(Bindings.from(Paths.get("src/test/resources"))).hasSize(3);
+        }
+
+        @Test
+        void closesDirectory() {
+            OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
+            assumeTrue(os instanceof UnixOperatingSystemMXBean, "open file descriptor count not available");
+            UnixOperatingSystemMXBean unix = (UnixOperatingSystemMXBean) os;
+
+            long before = unix.getOpenFileDescriptorCount();
+            for (int i = 0; i < 100; i++) {
+                Bindings.from(Paths.get("src/test/resources"));
+            }
+
+            assertThat(unix.getOpenFileDescriptorCount() - before).isLessThan(50);
         }
     }
 
